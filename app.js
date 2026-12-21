@@ -12,7 +12,9 @@
     rounds: [],
     index: 0,
     answers: [],
-    locked: false
+    locked: false,
+    deepQ: null,
+    deepC: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -38,9 +40,29 @@
   }
 
   /* ---------- load data ---------- */
+  function acceptSnapshot(snap) {
+    if (!snap || !Array.isArray(snap.questions) || snap.questions.length < 3) {
+      throw new Error('질문 데이터가 비어 있어요');
+    }
+    state.snapshot = snap;
+    state.pool = snap.questions.filter(function (q) { return (q.diversity || 0) >= 3; });
+    if (state.pool.length < ROUNDS) state.pool = snap.questions.slice();
+    $('boot').hidden = true;
+    applyMeta();
+    applyDeepLink();
+    renderExplore();
+    resetToLanding();
+    if (state.deepQ || state.deepC) showView('explore');
+  }
+
   function loadData() {
     $('boot').hidden = false;
     $('errorBox').hidden = true;
+    // 1) data/snapshot.js (window.GENRANK_SNAPSHOT) is loaded with the page, so the
+    //    app works even where relative fetch is blocked. 2) fetch as a fallback.
+    if (window.GENRANK_SNAPSHOT) {
+      try { acceptSnapshot(window.GENRANK_SNAPSHOT); return; } catch (e) { /* try fetch */ }
+    }
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, 15000);
     fetch('data/snapshot.json', { cache: 'no-store', signal: ctrl.signal })
@@ -50,16 +72,7 @@
       })
       .then(function (snap) {
         clearTimeout(timer);
-        if (!snap || !Array.isArray(snap.questions) || snap.questions.length < 3) {
-          throw new Error('질문 데이터가 비어 있어요');
-        }
-        state.snapshot = snap;
-        state.pool = snap.questions.filter(function (q) { return (q.diversity || 0) >= 3; });
-        if (state.pool.length < ROUNDS) state.pool = snap.questions.slice();
-        $('boot').hidden = true;
-        applyMeta();
-        renderExplore();
-        resetToLanding();
+        acceptSnapshot(snap);
       })
       .catch(function (err) {
         clearTimeout(timer);
@@ -67,6 +80,93 @@
         $('errorBox').hidden = false;
         $('errorText').textContent = '이번 주 데이터를 받아오지 못했어요 (' + (err && err.message ? err.message : '네트워크 오류') + '). 잠시 뒤 다시 시도해 주세요.';
       });
+  }
+
+  /* ---------- GenRank.com links ---------- */
+  function grQuestionUrl(q) { return 'https://www.genrank.com/ko-kr/q/' + encodeURIComponent(q.slug); }
+  function grCategoryUrl(q) { return 'https://www.genrank.com/ko-kr/c/' + encodeURIComponent(q.category); }
+  function grEntityUrl(name) { return 'https://www.genrank.com/ko-kr/e/' + encodeURIComponent(name); }
+
+  /* ---------- 이번 주 데이터에서 발견 ---------- */
+  function renderInsights() {
+    var s = state.snapshot, qs = s.questions || [];
+    var box = $('insightsBody');
+    if (!box) return;
+    var total = qs.length;
+    var split3 = qs.filter(function (q) { return (q.diversity || 0) >= 3; }).length;
+    var maxDiv = qs.reduce(function (m, q) { return Math.max(m, q.diversity || 0); }, 0);
+    var mostSplit = qs.filter(function (q) { return (q.diversity || 0) === maxDiv; });
+    var feat = mostSplit[0];
+    var bestSame = null;
+    qs.forEach(function (q) {
+      var c = {};
+      Object.keys(q.picks || {}).forEach(function (mid) {
+        var p = q.picks[mid]; if (p && p.pick) c[p.pick] = (c[p.pick] || 0) + 1;
+      });
+      var top = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; })[0];
+      if (top && (!bestSame || c[top] > bestSame.n)) bestSame = { q: q, name: top, n: c[top] };
+    });
+    var cl = s.category_leaders || {};
+    var keys = Object.keys(cl);
+    var rows = [];
+    rows.push('<p class="ins-big"><b>' + total + '</b>개 질문 중 <b>' + split3 + '</b>개에서 AI 6곳의 1순위가 <b>3가지 이상</b>으로 갈렸어요.</p>');
+    if (feat) {
+      rows.push('<a class="ins-card" href="?q=' + encodeURIComponent(feat.slug) + '"><span class="ins-tag">가장 크게 갈린 질문</span><b>' + esc(feat.text) + '</b><span class="ins-sub">AI 6곳이 서로 다른 ' + feat.diversity + '가지를 1순위로 골랐어요 · ' + esc(feat.category_label) + '</span></a>');
+    }
+    if (bestSame) {
+      rows.push('<a class="ins-card" href="?q=' + encodeURIComponent(bestSame.q.slug) + '"><span class="ins-tag">가장 많이 겹친 답</span><b>' + esc(bestSame.q.text) + '</b><span class="ins-sub">AI 6곳 중 ' + bestSame.n + '곳이 “' + esc(bestSame.name) + '”을 1순위로 꼽았어요</span></a>');
+    }
+    if (keys.length) {
+      var c0 = cl[keys[0]];
+      var top3 = (c0.top3 || []).map(function (t) { return t.name; }).join(' · ');
+      rows.push('<a class="ins-card" href="?c=' + encodeURIComponent(c0.key || keys[0]) + '"><span class="ins-tag">카테고리 주간 1~3위</span><b>' + esc(c0.label || c0.name || keys[0]) + ' — ' + esc(top3) + '</b><span class="ins-sub">GenRank.com 카테고리 ' + keys.length + '곳의 AI 6곳 합산 순위</span></a>');
+    }
+    box.innerHTML = rows.join('');
+  }
+
+  /* ---------- 지난 결과 (localStorage) ---------- */
+  var LAST_KEY = 'ai-twin:last-result';
+  function saveLastResult(r) {
+    try {
+      localStorage.setItem(LAST_KEY, JSON.stringify({
+        name: r.top.name, match: r.top.match, total: r.total, week: weekText(), at: Date.now()
+      }));
+    } catch (e) { /* private mode */ }
+  }
+  function renderLastResult() {
+    var el = $('lastResult');
+    if (!el) return;
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) { v = null; }
+    if (v && v.name) {
+      el.hidden = false;
+      el.innerHTML = '지난번 나의 AI 쌍둥이: <b>' + esc(v.name) + '</b> (' + v.match + '/' + v.total + ', ' + esc(v.week || '') + ' 측정) — 다시 하면 이번 주 결과를 새로 찾아요.';
+    } else {
+      el.hidden = true;
+    }
+  }
+
+  /* ---------- deep links: ?q=<slug> · ?c=<category key> ---------- */
+  function applyDeepLink() {
+    var p = new URLSearchParams(location.search || '');
+    var q = p.get('q'), c = p.get('c');
+    state.deepQ = q || null;
+    state.deepC = c || null;
+    if (!q && !c) return;
+    var s = state.snapshot;
+    var targetQ = q ? s.questions.filter(function (x) { return x.slug === q; })[0] : null;
+    if (targetQ) {
+      document.title = targetQ.text + ' — AI별 1순위 | AI 취향 쌍둥이 (GenRank.com)';
+    } else if (c) {
+      var any = s.questions.filter(function (x) { return x.category === c; })[0];
+      if (any) {
+        document.title = any.category_label + ' GenRank.com 주간 순위·질문 | AI 취향 쌍둥이';
+      } else {
+        state.deepC = null;
+      }
+    } else {
+      state.deepQ = null;
+    }
   }
 
   function weekText() {
@@ -82,6 +182,8 @@
     $('aboutMethod').textContent = s.methodology_version || '—';
     $('exploreWeek').textContent = weekText();
     $('resultWeek').textContent = weekText();
+    renderInsights();
+    renderLastResult();
   }
 
   /* ---------- views ---------- */
@@ -102,6 +204,7 @@
     $('round').hidden = true;
     $('result').hidden = true;
     $('landing').hidden = false;
+    renderLastResult();
     showView('quiz');
   }
 
@@ -190,11 +293,17 @@
     var leaderEl = $('revealLeader');
     if (q.leader) {
       var ok = q.leader === choice;
-      leaderEl.innerHTML = '이 카테고리(<b>' + esc(q.category_label) + '</b>) GenRank.com 주간 1위는 <b>' + esc(q.leader) + '</b> — ' +
+      leaderEl.innerHTML = '이 카테고리(<b>' + esc(q.category_label) + '</b>) GenRank.com 주간 1위는 <a href="' + grEntityUrl(q.leader) + '" target="_blank" rel="noopener"><b>' + esc(q.leader) + '</b></a> — ' +
         (ok ? '<span class="ok">내 선택과 일치!</span>' : '<span class="no">내 선택과는 달랐어요.</span>') +
         '<br><span style="color:var(--ink-3);font-size:13px">주간 1위는 질문 하나가 아니라 카테고리(AI 6곳 가중 합산) 순위예요.</span>';
     } else {
       leaderEl.textContent = '이 카테고리의 주간 1위 정보가 없어요.';
+    }
+    var rl = $('revealLinks');
+    if (rl) {
+      rl.innerHTML = '<a href="' + grQuestionUrl(q) + '" target="_blank" rel="noopener">이 질문 GenRank.com에서 보기 →</a>' +
+        '<a href="' + grCategoryUrl(q) + '" target="_blank" rel="noopener">' + esc(q.category_label) + ' 카테고리 순위 보기 →</a>' +
+        '<a href="?q=' + encodeURIComponent(q.slug) + '">이 질문 링크</a>';
     }
 
     var domains = [];
@@ -290,6 +399,7 @@
       (r.consensus >= Math.ceil(r.consensusPossible / 2) ? '‘대중 취향’에 가깝고' : '‘개인의 취향’이 뚜렷해요.');
 
     state.result = r;
+    saveLastResult(r);
     $('shareNote').textContent = '친구에게 결과를 보내고 서로의 AI 쌍둥이를 비교해 보세요.';
   }
 
@@ -436,8 +546,21 @@
     var box = $('exploreList');
     var qTerm = ($('exploreSearch').value || '').trim().toLowerCase();
     box.innerHTML = '';
+    if (state.deepQ || state.deepC) {
+      var info = document.createElement('div');
+      info.className = 'card deep-banner';
+      var label = '질문';
+      if (state.deepC) {
+        var any = s.questions.filter(function (x) { return x.category === state.deepC; })[0];
+        if (any) label = any.category_label + ' 카테고리';
+      }
+      info.innerHTML = '<b>' + esc(label) + '</b> 결과만 보고 있어요. <a href="?">전체 ' + s.questions.length + '개 질문 보기 →</a>';
+      box.appendChild(info);
+    }
     var shown = 0;
     s.questions.forEach(function (q) {
+      if (state.deepQ && q.slug !== state.deepQ) return;
+      if (state.deepC && q.category !== state.deepC) return;
       var groups = {};
       Object.keys(q.picks).forEach(function (mid) {
         var p = q.picks[mid];
@@ -450,15 +573,17 @@
       shown += 1;
       var card = document.createElement('article');
       card.className = 'exp-card';
+      card.id = 'q-' + q.slug;
       var picksHtml = names.map(function (n) {
         var multi = groups[n].length > 1;
         return '<span class="exp-pick' + (multi ? ' multi' : '') + '"><b>' + esc(n) + '</b> · ' + groups[n].length + '표</span>';
       }).join('');
-      card.innerHTML = '<div class="exp-top"><span class="chip cat">' + esc(q.category_label) + '</span>' +
-        (q.leader ? '<span class="exp-leader" style="margin:0">주간 1위 ' + esc(q.leader) + '</span>' : '') + '</div>' +
-        '<h2 class="exp-q">' + esc(q.text) + '</h2>' +
+      card.innerHTML = '<div class="exp-top"><a class="chip cat" href="?c=' + encodeURIComponent(q.category) + '">' + esc(q.category_label) + '</a>' +
+        (q.leader ? '<a class="exp-leader" style="margin:0" href="' + grEntityUrl(q.leader) + '" target="_blank" rel="noopener">주간 1위 ' + esc(q.leader) + '</a>' : '') + '</div>' +
+        '<h2 class="exp-q"><a href="?q=' + encodeURIComponent(q.slug) + '">' + esc(q.text) + '</a></h2>' +
         '<div class="exp-picks">' + picksHtml + '</div>' +
-        '<p class="exp-leader">측정 주 ' + esc(q.week_start || weekText()) + ' · 출처: GenRank.com</p>';
+        '<p class="exp-leader">측정 주 ' + esc(q.week_start || weekText()) + ' · 출처: GenRank.com · ' +
+        '<a href="' + grQuestionUrl(q) + '" target="_blank" rel="noopener">GenRank.com에서 보기 →</a></p>';
       box.appendChild(card);
     });
     if (!shown) {
@@ -475,6 +600,12 @@
       t.addEventListener('click', function () {
         var v = t.getAttribute('data-view');
         if (!state.snapshot) return;
+        if (v === 'explore' && (state.deepQ || state.deepC)) {
+          state.deepQ = null; state.deepC = null;
+          if (location.search) history.replaceState(null, '', location.pathname);
+          document.title = 'AI 취향 쌍둥이 — 내 선택과 가장 닮은 AI는? | GenRank.com 데이터';
+          renderExplore();
+        }
         showView(v);
       });
     });
@@ -488,7 +619,10 @@
     $('shareCopyBtn').addEventListener('click', copyShare);
     $('saveCardBtn').addEventListener('click', saveCard);
     $('retryBtn').addEventListener('click', loadData);
-    $('exploreSearch').addEventListener('input', renderExplore);
+    $('exploreSearch').addEventListener('input', function () {
+      state.deepQ = null; state.deepC = null;
+      renderExplore();
+    });
     loadData();
   });
 })();

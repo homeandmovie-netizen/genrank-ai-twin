@@ -243,6 +243,15 @@ def main() -> None:
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(snapshot, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Also emit the same snapshot as a script so the app renders without a fetch
+    # (works even in static renderers that block relative fetch; still no API key).
+    JS_OUT = ROOT / "data" / "snapshot.js"
+    JS_OUT.write_text(
+        "/* GenRank.com API v2 주간 스냅샷 — 출처: GenRank.com */\nwindow.GENRANK_SNAPSHOT = "
+        + json.dumps(snapshot, ensure_ascii=False)
+        + ";\n",
+        encoding="utf-8",
+    )
     print(f"wrote {OUT} — {len(questions)} questions / {len(cat_leaders)} categories / week {snapshot['week_start']}")
     for q in questions[:10]:
         print(f"  [{q['diversity']}] {q['category_label']}: {q['text']}")

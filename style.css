@@ -208,3 +208,23 @@ h2 { letter-spacing: -.02em; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- 이번 주 데이터에서 (landing insights) ---------- */
+.insights { background: #fffaf0; border: 1px solid #f0e2c8; border-radius: 18px; padding: 14px 14px 10px; margin: 0 0 18px; }
+.insights-title { margin: 0 0 8px; font-size: 12.5px; font-weight: 800; color: #9a6b1b; letter-spacing: .01em; }
+.ins-big { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); line-height: 1.5; }
+.ins-big b { color: var(--coral, #ff5a36); font-weight: 850; }
+.ins-card { display: block; text-decoration: none; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 0 0 8px; }
+.ins-card:hover { border-color: var(--ink); }
+.ins-tag { display: inline-block; font-size: 11.5px; font-weight: 800; color: #0b6e51; background: rgba(18, 184, 134, .10); border-radius: 999px; padding: 2px 9px; margin-bottom: 5px; }
+.ins-card b { display: block; font-size: 14.5px; color: var(--ink); line-height: 1.4; }
+.ins-sub { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-3); }
+.last-result { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); background: rgba(124, 92, 255, .08); border: 1px solid rgba(124, 92, 255, .18); border-radius: 12px; padding: 8px 12px; }
+.next-actions { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+.glinks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; font-size: 13px; }
+.glinks a, .exp-leader a, .exp-q a, a.chip.cat { color: #5538d6; text-decoration: none; }
+.glinks a:hover, .exp-leader a:hover, .exp-q a:hover { text-decoration: underline; }
+.exp-q a { color: inherit; }
+.exp-q a:hover { color: #5538d6; }
+.deep-banner { font-size: 13.5px; color: var(--ink-2); margin-bottom: 12px; }
+.deep-banner a { color: #5538d6; font-weight: 700; text-decoration: none; }
