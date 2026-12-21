@@ -6,6 +6,15 @@
 - **공모전**: GenRank.com 개발·영상 공모전 2027 — **개발 트랙** 출품작 (참가번호 0112, 윤효빈)
 - **데이터 출처**: [GenRank.com](https://www.genrank.com) API v2 주간 스냅샷 · 측정 주 `2026-12-20`(2026-52주) · 방법론 7.2 · **출처: GenRank.com**
 
+## GenRank.com API 호출 코드 (어디서 부르나)
+- **`api_genrank.py` (저장소 루트)** · `scripts/fetch_snapshot.py` — GenRank.com API v2를 실제로 부르는 파이썬 소스입니다. `Authorization: Bearer $GENRANK_API_KEY`로 아래를 호출합니다.
+  - `GET /categories?language=ko&limit=1000` · `GET /models?language=ko` · `GET /runs?language=ko`
+  - `GET /categories/{key}/questions` · `GET /categories/{key}/rankings`
+  - `GET /questions/results?slugs=…&language=ko` (질문별 AI 6곳 1순위 + `citations[].domain`)
+- 실행: `GENRANK_API_KEY=… python3 api_genrank.py --fresh` → `data/snapshot.json`·`data/snapshot.js` 생성 → `prerender.py`·`prerender_pages.py`로 HTML 재생성 → Netlify 재배포.
+- 브라우저 앱(`app.js`)은 API를 직접 부르지 않고 위 스크립트가 받은 주간 스냅샷만 읽습니다(키는 저장소·화면에 없음).
+- 정적 페이지(`q/`·`c/`·`e/`·`sitemap.xml`)는 `scripts/prerender_pages.py`가 배포 때마다 생성하며 저장소에는 생성 코드만 둡니다.
+
 ## 스크린샷
 | 시작 화면 | 라운드 질문 | 라운드 리빌 | 결과 카드 |
 |---|---|---|---|
@@ -19,7 +28,7 @@
 - **카테고리 주간 1~3위** — `/categories/{key}/rankings`의 top3.
 
 ## 따로 여는 주소 · GenRank.com 바로가기
-- **정적 페이지 118개** (`scripts/prerender_pages.py`가 생성): 질문마다 `/q/<slug>/`, 카테고리마다 `/c/<key>/`, 브랜드마다 `/e/<이름>/` — 각 페이지가 자기만의 제목·meta description·og:image(1200×630)·본문을 가진 HTML 파일이고 `sitemap.xml`·`robots.txt`에 모두 올라 있습니다.
+- **정적 페이지 118개** (`scripts/prerender_pages.py`가 배포 때 생성): 질문마다 `/q/<slug>/`, 카테고리마다 `/c/<key>/`, 브랜드마다 `/e/<이름>/` — 각 페이지가 자기만의 제목·meta description·og:image(1200×630)·본문을 가진 HTML 파일이고 `sitemap.xml`·`robots.txt`에 모두 올라 있습니다.
 - `?q=<질문 slug>` · `?c=<카테고리 key>` — 첫 화면에서도 같은 내용을 필터해 열 수 있음 (질문마다 제목이 바뀜)
 - 리빌·표심 화면에서 **질문 → `genrank.com/ko-kr/q/<slug>`**, **카테고리 → `genrank.com/ko-kr/c/<key>`**, **브랜드 → `genrank.com/ko-kr/e/<이름>`** 페이지로 바로 갑니다.
 - 결과는 이 기기의 `localStorage`에 저장되어 첫 화면에 “지난번 나의 AI 쌍둥이”로 다시 보입니다.
@@ -50,6 +59,7 @@ GenRank.com 공개 **API v2**(`https://www.genrank.com/api/v2`, 키 필요)에�
 
 ## 구조·주간 갱신
 ```
+api_genrank.py                   GenRank.com API v2 호출 소스 (루트) — data/snapshot.json·data/snapshot.js 생성
 index.src.html                   HTML 템플릿 (플레이스홀더 포함)
 index.html                       배포본 — scripts/prerender.py가 이번 주 스냅샷·CSS를 통째로 넣어 미리 렌더링 (JS 없이도 전체 내용이 HTML에 있음)
 style.css · app.js               스타일·놀이 로직 (index.html의 정적 내용 위에 얹어 동작)
