@@ -2,14 +2,14 @@
 
 카톡방에서 “오늘 뭐 먹지?”를 두고 메뉴 룰렛을 돌리는 20~30대 친구·연인·팀원이, **AI 6곳이 같은 질문에 각자 1순위로 고른 후보** 중 하나를 고르며 나와 취향이 맞는 **‘AI 쌍둥이’**를 찾는 3분 놀이입니다. 지금은 각자 다른 AI에게 따로 물어보거나 룰렛·사다리로 끝내는데, 이 앱은 GenRank.com이 매주 측정한 AI 6곳의 1순위를 나란히 보여 주고 내 선택과 가장 닮은 AI, 그리고 AI 합의(GenRank.com 카테고리 1위)와의 일치율을 **공유할 수 있는 결과 카드**로 남깁니다.
 
-- **배포 주소**: https://homeandmovie-netizen.github.io/genrank-ai-twin/
+- **배포 주소**: https://genrank-ai-twin.netlify.app/ (이 GitHub 저장소가 원본 소스 · 정적 사이트를 Netlify로 배포)
 - **공모전**: GenRank.com 개발·영상 공모전 2027 — **개발 트랙** 출품작 (참가번호 0112, 윤효빈)
 - **데이터 출처**: [GenRank.com](https://www.genrank.com) API v2 주간 스냅샷 · 측정 주 `2026-12-20`(2026-52주) · 방법론 7.2 · **출처: GenRank.com**
 
 ## 스크린샷
-| 시작 화면 | 라운드·리빌 | 결과 카드 |
-|---|---|---|
-| `docs/screen-1-landing.png` | `docs/screen-2-reveal.png` | `docs/screen-3-result.png` |
+| 시작 화면 | 라운드 질문 | 라운드 리빌 | 결과 카드 |
+|---|---|---|---|
+| `docs/screen-1-landing.png` | `docs/screen-2-question.png` | `docs/screen-3-reveal.png` | `docs/screen-4-result.png` |
 
 ## 어떻게 노나요 (5라운드 · 3분)
 1. **첫 화면** — 한 줄 설명과 “5라운드 · 3분” 안내, 시작 버튼.
@@ -39,10 +39,9 @@ GenRank.com 공개 **API v2**(`https://www.genrank.com/api/v2`, 키 필요)에�
 index.html · style.css · app.js   정적 웹앱 (프레임워크 없음, 모바일 퍼스트)
 data/snapshot.json               이번 주 스냅샷 (앱이 읽는 유일한 데이터)
 scripts/fetch_snapshot.py        API v2 → 스냅샷 생성 (키는 환경변수 GENRANK_API_KEY)
-.github/workflows/update-data.yml  매주 월요일 05:00 KST 자동 갱신 + 수동 실행
 ```
 - **왜 스냅샷인가**: GenRank.com FAQ·심사 기준이 “순위는 일주일에 한 번 바뀌니 응답을 저장해 두고 쓰라”고 권장합니다. 대회 API 한도(분당 30·하루 1,000·한 달 10,000건, 일요일은 기본 한도) 안에서 안전하고, **API 키가 프런트엔드에 노출되지 않습니다**.
-- GitHub Actions가 `GENRANK_API_KEY` secret으로 `python3 scripts/fetch_snapshot.py`를 실행하고 바뀐 `data/snapshot.json`만 커밋 → GitHub Pages가 그대로 배포합니다. 수집은 일요일(측정일)을 피해 **월요일 05:00 KST**에 돕니다.
+- 매주 월요일 05:00 KST 자동 갱신: `GENRANK_API_KEY`를 주입해 `python3 scripts/fetch_snapshot.py` 실행 → 바뀐 `data/snapshot.json`만 커밋·푸시 → 같은 파일을 Netlify 배포에 반영합니다. 수집은 일요일(측정일)을 피해 돕니다.
 - 직접 갱신: `GENRANK_API_KEY=… python3 scripts/fetch_snapshot.py`
 - 로컬 실행: `python3 -m http.server 8000` 후 `http://localhost:8000`
 
