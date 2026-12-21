@@ -1,0 +1,4 @@
+# GenRank.com 주간 스냅샷 갱신 — crontab 형식 (한국 시간 기준 월 05:00)
+# crontab: CRON_TZ=Asia/Seoul
+# 0 5 * * 1  cd /path/to/genrank-ai-twin && GENRANK_API_KEY=... scripts/weekly_update.sh
+# 같은 일정을 Pickle 주간 스케줄러(scheduled-actions/🔄-genrank-ai-twin-주간-스냅샷-갱신)가 매주 월요일 05:00 KST에 실행합니다.

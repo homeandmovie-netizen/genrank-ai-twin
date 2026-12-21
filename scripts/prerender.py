@@ -52,20 +52,20 @@ def insights_html(s: dict) -> str:
     rows = [f'<p class="ins-big"><b>{total}</b>개 질문 중 <b>{split3}</b>개에서 AI 6곳의 1순위가 <b>3가지 이상</b>으로 갈렸어요.</p>']
     if feat:
         rows.append(
-            f'<a class="ins-card" href="?q={urllib.parse.quote(feat["slug"])}">'
+            f'<a class="ins-card" href="q/{urllib.parse.quote(feat["slug"])}/">'
             f'<span class="ins-tag">가장 크게 갈린 질문</span><b>{esc(feat["text"])}</b>'
             f'<span class="ins-sub">AI 6곳이 서로 다른 {feat["diversity"]}가지를 1순위로 골랐어요 · {esc(feat["category_label"])}</span></a>')
     if best_same:
         q, name, n = best_same
         rows.append(
-            f'<a class="ins-card" href="?q={urllib.parse.quote(q["slug"])}">'
+            f'<a class="ins-card" href="q/{urllib.parse.quote(q["slug"])}/">'
             f'<span class="ins-tag">가장 많이 겹친 답</span><b>{esc(q["text"])}</b>'
             f'<span class="ins-sub">AI 6곳 중 {n}곳이 1순위로 “{esc(name)}” 꼽았어요</span></a>')
     if keys:
         c0 = cl[keys[0]]
         top3 = " · ".join(t.get("name", "") for t in (c0.get("top3") or []))
         rows.append(
-            f'<a class="ins-card" href="?c={urllib.parse.quote(c0.get("key") or keys[0])}">'
+            f'<a class="ins-card" href="c/{urllib.parse.quote(c0.get("key") or keys[0])}/">'
             f'<span class="ins-tag">카테고리 주간 1~3위</span>'
             f'<b>{esc(c0.get("label") or c0.get("name") or keys[0])} — {esc(top3)}</b>'
             f'<span class="ins-sub">GenRank.com 카테고리 {len(keys)}곳의 AI 6곳 합산 순위</span></a>')
@@ -88,8 +88,8 @@ def explore_html(s: dict) -> str:
                       f'target="_blank" rel="noopener">주간 1위 {esc(q["leader"])}</a>')
         out.append(
             f'<article class="exp-card" id="q-{esc(q["slug"])}">'
-            f'<div class="exp-top"><a class="chip cat" href="?c={urllib.parse.quote(q["category"])}">{esc(q["category_label"])}</a>{leader}</div>'
-            f'<h2 class="exp-q"><a href="?q={urllib.parse.quote(q["slug"])}">{esc(q["text"])}</a></h2>'
+            f'<div class="exp-top"><a class="chip cat" href="c/{urllib.parse.quote(q["category"])}/">{esc(q["category_label"])}</a>{leader}</div>'
+            f'<h2 class="exp-q"><a href="q/{urllib.parse.quote(q["slug"])}/">{esc(q["text"])}</a></h2>'
             f'<div class="exp-picks">{picks}</div>'
             f'<p class="exp-leader">측정 주 {esc(q.get("week_start") or s.get("week_start"))} · 출처: GenRank.com · '
             f'<a href="{gr_q(q)}" target="_blank" rel="noopener">GenRank.com에서 보기 →</a></p></article>')

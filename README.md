@@ -19,10 +19,11 @@
 - **카테고리 주간 1~3위** — `/categories/{key}/rankings`의 top3.
 
 ## 따로 여는 주소 · GenRank.com 바로가기
-- `?q=<질문 slug>` — 그 질문의 AI별 1순위 화면을 바로 엶 (질문마다 제목이 바뀜)
-- `?c=<카테고리 key>` — 그 카테고리 질문만 모아 봄
+- **정적 페이지 118개** (`scripts/prerender_pages.py`가 생성): 질문마다 `/q/<slug>/`, 카테고리마다 `/c/<key>/`, 브랜드마다 `/e/<이름>/` — 각 페이지가 자기만의 제목·meta description·og:image(1200×630)·본문을 가진 HTML 파일이고 `sitemap.xml`·`robots.txt`에 모두 올라 있습니다.
+- `?q=<질문 slug>` · `?c=<카테고리 key>` — 첫 화면에서도 같은 내용을 필터해 열 수 있음 (질문마다 제목이 바뀜)
 - 리빌·표심 화면에서 **질문 → `genrank.com/ko-kr/q/<slug>`**, **카테고리 → `genrank.com/ko-kr/c/<key>`**, **브랜드 → `genrank.com/ko-kr/e/<이름>`** 페이지로 바로 갑니다.
 - 결과는 이 기기의 `localStorage`에 저장되어 첫 화면에 “지난번 나의 AI 쌍둥이”로 다시 보입니다.
+- 주간 자동 갱신 일정은 `schedule/update-data.yml`(GitHub Actions 정의)과 `schedule/crontab.txt`, 실행 스크립트 `scripts/weekly_update.sh`, `scripts/deploy_netlify.py`로 저장소에 들어 있습니다.
 
 ## 어떻게 노나요 (5라운드 · 3분)
 1. **첫 화면** — 한 줄 설명과 “5라운드 · 3분” 안내, 시작 버튼.
@@ -57,9 +58,12 @@ data/snapshot.json               같은 스냅샷의 JSON 원본 (fetch 대체�
 og.png                           공유 카드 그림 (og:image, 1200×630)
 scripts/fetch_snapshot.py        API v2 → 스냅샷 생성 (키는 환경변수 GENRANK_API_KEY, --fresh로 캐시 무시하고 새로 받음)
 scripts/prerender.py             스냅샷 + CSS → index.html 미리 렌더링
+scripts/prerender_pages.py       질문/카테고리/브랜드 정적 페이지 118개 + og 이미지 + sitemap.xml + robots.txt
+scripts/weekly_update.sh · deploy_netlify.py   주간 갱신 실행·Netlify 배포
+schedule/update-data.yml · crontab.txt         주간 자동 갱신 일정 정의 (매주 월 05:00 KST)
 ```
 - **왜 스냅샷인가**: GenRank.com FAQ·심사 기준이 “순위는 일주일에 한 번 바뀌니 응답을 저장해 두고 쓰라”고 권장합니다. 대회 API 한도(분당 30·하루 1,000·한 달 10,000건, 일요일은 기본 한도) 안에서 안전하고, **API 키가 프런트엔드에 노출되지 않습니다**.
-- 매주 월요일 05:00 KST 자동 갱신: `GENRANK_API_KEY`를 주입해 `python3 scripts/fetch_snapshot.py --fresh` 실행(캐시 무시하고 GenRank.com에서 새로 받음) → `python3 scripts/prerender.py`로 index.html 다시 만들기 → 바뀐 `data/snapshot.json`·`data/snapshot.js`·`index.html` 커밋·푸시 → 같은 파일을 Netlify 배포에 반영합니다. 수집은 일요일(측정일)을 피해 돕니다.
+- 매주 월요일 05:00 KST 자동 갱신: `GENRANK_API_KEY`를 주입해 `scripts/weekly_update.sh` 실행(= `python3 scripts/fetch_snapshot.py --fresh`로 캐시 무시하고 GenRank.com에서 새로 받음 → `prerender.py`·`prerender_pages.py`로 index.html·정적 페이지 다시 만들기 → 바뀐 스냅샷·페이지를 커밋·푸시 → Netlify 배포). 일정은 `schedule/update-data.yml`·`schedule/crontab.txt`에 있고, 공모전 기간에는 같은 절차를 외부 주간 스케줄러가 실행합니다. 수집은 일요일(측정일)을 피해 돕니다.
 - 직접 갱신: `GENRANK_API_KEY=… python3 scripts/fetch_snapshot.py`
 - 로컬 실행: `python3 -m http.server 8000` 후 `http://localhost:8000`
 

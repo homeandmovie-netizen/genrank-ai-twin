@@ -111,15 +111,15 @@
     var rows = [];
     rows.push('<p class="ins-big"><b>' + total + '</b>개 질문 중 <b>' + split3 + '</b>개에서 AI 6곳의 1순위가 <b>3가지 이상</b>으로 갈렸어요.</p>');
     if (feat) {
-      rows.push('<a class="ins-card" href="?q=' + encodeURIComponent(feat.slug) + '"><span class="ins-tag">가장 크게 갈린 질문</span><b>' + esc(feat.text) + '</b><span class="ins-sub">AI 6곳이 서로 다른 ' + feat.diversity + '가지를 1순위로 골랐어요 · ' + esc(feat.category_label) + '</span></a>');
+      rows.push('<a class="ins-card" href="q/' + encodeURIComponent(feat.slug) + '/"><span class="ins-tag">가장 크게 갈린 질문</span><b>' + esc(feat.text) + '</b><span class="ins-sub">AI 6곳이 서로 다른 ' + feat.diversity + '가지를 1순위로 골랐어요 · ' + esc(feat.category_label) + '</span></a>');
     }
     if (bestSame) {
-      rows.push('<a class="ins-card" href="?q=' + encodeURIComponent(bestSame.q.slug) + '"><span class="ins-tag">가장 많이 겹친 답</span><b>' + esc(bestSame.q.text) + '</b><span class="ins-sub">AI 6곳 중 ' + bestSame.n + '곳이 1순위로 “' + esc(bestSame.name) + '” 꼽았어요</span></a>');
+      rows.push('<a class="ins-card" href="q/' + encodeURIComponent(bestSame.q.slug) + '/"><span class="ins-tag">가장 많이 겹친 답</span><b>' + esc(bestSame.q.text) + '</b><span class="ins-sub">AI 6곳 중 ' + bestSame.n + '곳이 1순위로 “' + esc(bestSame.name) + '” 꼽았어요</span></a>');
     }
     if (keys.length) {
       var c0 = cl[keys[0]];
       var top3 = (c0.top3 || []).map(function (t) { return t.name; }).join(' · ');
-      rows.push('<a class="ins-card" href="?c=' + encodeURIComponent(c0.key || keys[0]) + '"><span class="ins-tag">카테고리 주간 1~3위</span><b>' + esc(c0.label || c0.name || keys[0]) + ' — ' + esc(top3) + '</b><span class="ins-sub">GenRank.com 카테고리 ' + keys.length + '곳의 AI 6곳 합산 순위</span></a>');
+      rows.push('<a class="ins-card" href="c/' + encodeURIComponent(c0.key || keys[0]) + '/"><span class="ins-tag">카테고리 주간 1~3위</span><b>' + esc(c0.label || c0.name || keys[0]) + ' — ' + esc(top3) + '</b><span class="ins-sub">GenRank.com 카테고리 ' + keys.length + '곳의 AI 6곳 합산 순위</span></a>');
     }
     box.innerHTML = rows.join('');
   }
@@ -303,7 +303,7 @@
     if (rl) {
       rl.innerHTML = '<a href="' + grQuestionUrl(q) + '" target="_blank" rel="noopener">이 질문 GenRank.com에서 보기 →</a>' +
         '<a href="' + grCategoryUrl(q) + '" target="_blank" rel="noopener">' + esc(q.category_label) + ' 카테고리 순위 보기 →</a>' +
-        '<a href="?q=' + encodeURIComponent(q.slug) + '">이 질문 링크</a>';
+        '<a href="q/' + encodeURIComponent(q.slug) + '/">이 질문 페이지</a>';
     }
 
     var domains = [];
@@ -578,9 +578,9 @@
         var multi = groups[n].length > 1;
         return '<span class="exp-pick' + (multi ? ' multi' : '') + '"><b>' + esc(n) + '</b> · ' + groups[n].length + '표</span>';
       }).join('');
-      card.innerHTML = '<div class="exp-top"><a class="chip cat" href="?c=' + encodeURIComponent(q.category) + '">' + esc(q.category_label) + '</a>' +
+      card.innerHTML = '<div class="exp-top"><a class="chip cat" href="c/' + encodeURIComponent(q.category) + '/">' + esc(q.category_label) + '</a>' +
         (q.leader ? '<a class="exp-leader" style="margin:0" href="' + grEntityUrl(q.leader) + '" target="_blank" rel="noopener">주간 1위 ' + esc(q.leader) + '</a>' : '') + '</div>' +
-        '<h2 class="exp-q"><a href="?q=' + encodeURIComponent(q.slug) + '">' + esc(q.text) + '</a></h2>' +
+        '<h2 class="exp-q"><a href="q/' + encodeURIComponent(q.slug) + '/">' + esc(q.text) + '</a></h2>' +
         '<div class="exp-picks">' + picksHtml + '</div>' +
         '<p class="exp-leader">측정 주 ' + esc(q.week_start || weekText()) + ' · 출처: GenRank.com · ' +
         '<a href="' + grQuestionUrl(q) + '" target="_blank" rel="noopener">GenRank.com에서 보기 →</a></p>';
