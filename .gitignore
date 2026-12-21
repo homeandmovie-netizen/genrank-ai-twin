@@ -2,3 +2,7 @@ data/raw/
 __pycache__/
 *.pyc
 .DS_Store
+q/
+c/
+e/
+sitemap.xml
