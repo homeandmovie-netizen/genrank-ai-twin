@@ -109,11 +109,18 @@ def get(path: str, params: dict | None = None) -> dict:
     raise SystemExit("unreachable")
 
 
+FRESH = ("--fresh" in sys.argv) or (os.environ.get("GENRANK_FRESH") == "1")
+
+
 def cached(path: str, params: dict | None, name: str) -> dict:
-    """Small local cache so re-runs during development don't burn API quota."""
+    """Local cache so re-runs during development don't burn API quota.
+
+    With --fresh (or GENRANK_FRESH=1) the cache is ignored and every response is
+    fetched again from GenRank.com — the weekly scheduler always runs with --fresh.
+    """
     RAW.mkdir(parents=True, exist_ok=True)
     f = RAW / f"{name}.json"
-    if f.exists() and f.stat().st_size > 50:
+    if not FRESH and f.exists() and f.stat().st_size > 50:
         return json.loads(f.read_text(encoding="utf-8"))
     data = get(path, params)
     f.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

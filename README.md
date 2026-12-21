@@ -49,14 +49,17 @@ GenRank.com 공개 **API v2**(`https://www.genrank.com/api/v2`, 키 필요)에�
 
 ## 구조·주간 갱신
 ```
-index.html · style.css · app.js   정적 웹앱 (프레임워크 없음, 모바일 퍼스트)
-data/snapshot.js                 이번 주 스냅샷을 페이지에 바로 싣는 스크립트 (window.GENRANK_SNAPSHOT — fetch 없이도 동작)
+index.src.html                   HTML 템플릿 (플레이스홀더 포함)
+index.html                       배포본 — scripts/prerender.py가 이번 주 스냅샷·CSS를 통째로 넣어 미리 렌더링 (JS 없이도 전체 내용이 HTML에 있음)
+style.css · app.js               스타일·놀이 로직 (index.html의 정적 내용 위에 얹어 동작)
+data/snapshot.js                 이번 주 스냅샷을 페이지에 바로 싣는 스크립트 (window.GENRANK_SNAPSHOT)
 data/snapshot.json               같은 스냅샷의 JSON 원본 (fetch 대체용)
 og.png                           공유 카드 그림 (og:image, 1200×630)
-scripts/fetch_snapshot.py        API v2 → 스냅샷 생성 (키는 환경변수 GENRANK_API_KEY)
+scripts/fetch_snapshot.py        API v2 → 스냅샷 생성 (키는 환경변수 GENRANK_API_KEY, --fresh로 캐시 무시하고 새로 받음)
+scripts/prerender.py             스냅샷 + CSS → index.html 미리 렌더링
 ```
 - **왜 스냅샷인가**: GenRank.com FAQ·심사 기준이 “순위는 일주일에 한 번 바뀌니 응답을 저장해 두고 쓰라”고 권장합니다. 대회 API 한도(분당 30·하루 1,000·한 달 10,000건, 일요일은 기본 한도) 안에서 안전하고, **API 키가 프런트엔드에 노출되지 않습니다**.
-- 매주 월요일 05:00 KST 자동 갱신: `GENRANK_API_KEY`를 주입해 `python3 scripts/fetch_snapshot.py` 실행 → 바뀐 `data/snapshot.json`만 커밋·푸시 → 같은 파일을 Netlify 배포에 반영합니다. 수집은 일요일(측정일)을 피해 돕니다.
+- 매주 월요일 05:00 KST 자동 갱신: `GENRANK_API_KEY`를 주입해 `python3 scripts/fetch_snapshot.py --fresh` 실행(캐시 무시하고 GenRank.com에서 새로 받음) → `python3 scripts/prerender.py`로 index.html 다시 만들기 → 바뀐 `data/snapshot.json`·`data/snapshot.js`·`index.html` 커밋·푸시 → 같은 파일을 Netlify 배포에 반영합니다. 수집은 일요일(측정일)을 피해 돕니다.
 - 직접 갱신: `GENRANK_API_KEY=… python3 scripts/fetch_snapshot.py`
 - 로컬 실행: `python3 -m http.server 8000` 후 `http://localhost:8000`
 

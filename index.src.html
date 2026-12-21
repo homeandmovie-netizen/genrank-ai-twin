@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AI 취향 쌍둥이 — 내 선택과 가장 닮은 AI는? | GenRank.com 데이터</title>
+  <meta name="description" content="AI 6곳이 같은 질문에 각자 1순위로 고른 후보 중 하나를 고르면, 나와 취향이 맞는 AI 쌍둥이를 찾아 주는 3분 놀이. 데이터: GenRank.com (출처: GenRank.com).">
+  <meta name="theme-color" content="#f6f1e7">
+  <meta property="og:title" content="AI 취향 쌍둥이 — 내 선택과 가장 닮은 AI는?">
+  <meta property="og:description" content="AI 6곳이 같은 질문에 내놓은 1순위 중 하나를 골라 보세요. 5라운드 뒤 나와 가장 닮은 AI와 결과 카드를 보여 드립니다. 데이터: GenRank.com">
+  <meta property="og:image" content="https://genrank-ai-twin.netlify.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://genrank-ai-twin.netlify.app/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://genrank-ai-twin.netlify.app/og.png">
+  <link rel="canonical" href="https://genrank-ai-twin.netlify.app/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231b1b1f'/%3E%3Ccircle cx='24' cy='32' r='11' fill='%23ff5a36'/%3E%3Ccircle cx='40' cy='32' r='11' fill='%2312b886' fill-opacity='.9'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">본문으로</a>
+  <header class="topbar">
+    <button class="brand" id="brandBtn" type="button" aria-label="처음으로">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+      <span class="brand-name">AI 취향 쌍둥이</span>
+    </button>
+    <nav class="tabs" aria-label="화면 이동">
+      <button class="tab is-active" data-view="quiz" id="tabQuiz" type="button">놀이</button>
+      <button class="tab" data-view="explore" id="tabExplore" type="button">이번 주 표심</button>
+      <button class="tab" data-view="about" id="tabAbout" type="button">소개·출처</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div id="boot" class="boot" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>이번 주 GenRank.com 측정을 불러오는 중…</p>
+    </div>
+
+    <section id="errorBox" class="card error" hidden role="alert">
+      <h2>데이터를 불러오지 못했어요</h2>
+      <p id="errorText">잠시 뒤 다시 시도해 주세요.</p>
+      <button class="btn primary" id="retryBtn" type="button">다시 시도</button>
+    </section>
+
+    <!-- 놀이 -->
+    <section id="viewQuiz" hidden>
+      <!-- 시작 화면 -->
+      <div id="landing" class="card landing">
+        <p class="eyebrow" id="landingWeek">GenRank.com 주간 측정</p>
+        <h1>같은 질문, 여섯 AI.<br>내 선택은 누구와 닮았을까?</h1>
+        <p class="lead">AI 6곳이 같은 질문에 <strong>각자 1순위로 꼽은 것</strong>을 나란히 보여 드려요. 내 마음에 드는 걸 고르다 보면, 5라운드 뒤 <strong>나와 가장 닮은 ‘AI 취향 쌍둥이’</strong>를 만납니다.</p>
+        <ul class="facts">
+          <li><b>5라운드</b> · 3분이면 끝</li>
+          <li>로그인 없음 · 설치 없음</li>
+          <li>데이터: <b>GenRank.com</b> 이번 주 측정</li>
+        </ul>
+        <div class="insights" id="insights" aria-label="이번 주 데이터에서 발견한 것">
+          <p class="insights-title">이번 주 GenRank.com 데이터에서</p>
+          <div id="insightsBody"></div>
+        </div>
+        <button class="btn primary big" id="startBtn" type="button">내 AI 쌍둥이 찾기 →</button>
+        <p class="last-result" id="lastResult" hidden></p>
+        <p class="fineprint">출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> · AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
+      </div>
+
+      <!-- 라운드 -->
+      <div id="round" class="card round" hidden>
+        <div class="round-head">
+          <span class="counter" id="roundCounter">1 / 5</span>
+          <span class="chip cat" id="roundCategory">카테고리</span>
+        </div>
+        <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+        <p class="question-label">이번 주 AI에게 이런 질문을 했어요</p>
+        <h2 class="question" id="roundQuestion"></h2>
+        <p class="hint" id="roundHint">AI 6곳이 각자 1순위로 고른 것 중, 내 마음에 드는 하나를 고르세요.</p>
+        <div class="options" id="roundOptions" role="group" aria-label="선택지"></div>
+
+        <div id="reveal" class="reveal" hidden aria-live="polite">
+          <div class="reveal-choice" id="revealChoice"></div>
+          <div class="reveal-block">
+            <h3>AI 6곳의 1순위</h3>
+            <ul class="pick-list" id="revealPicks"></ul>
+          </div>
+          <div class="reveal-block">
+            <h3>GenRank.com 주간 1위 대조</h3>
+            <p class="leader-line" id="revealLeader"></p>
+          </div>
+          <div class="reveal-block" id="revealSourcesBlock">
+            <h3>이 라운드에서 AI들이 인용한 출처</h3>
+            <p class="sources-line" id="revealSources"></p>
+          </div>
+          <p class="glinks" id="revealLinks"></p>
+          <p class="fineprint">측정 주 <span id="revealWeek"></span> · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></p>
+          <button class="btn primary big" id="nextBtn" type="button">다음 라운드 →</button>
+        </div>
+      </div>
+
+      <!-- 결과 -->
+      <div id="result" class="card result" hidden>
+        <p class="eyebrow">5라운드 완료 · <span id="resultWeek"></span> 측정</p>
+        <h1 class="result-title">당신의 AI 취향 쌍둥이는</h1>
+        <div class="twin-badge" id="twinBadge">
+          <span class="twin-avatar" id="twinAvatar" aria-hidden="true">✦</span>
+          <span class="twin-name" id="twinName">—</span>
+        </div>
+        <p class="twin-sub" id="twinSub"></p>
+
+        <div class="bars" id="resultBars" aria-label="AI별 일치 횟수"></div>
+
+        <div class="consensus" id="consensusBox">
+          <span class="consensus-label">AI 합의와의 일치</span>
+          <strong id="consensusMain">—</strong>
+          <span id="consensusSub"></span>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="shareCopyBtn" type="button">공유 문구 복사</button>
+          <button class="btn" id="saveCardBtn" type="button">결과 카드 저장</button>
+          <button class="btn ghost" id="againBtn" type="button">다시 하기</button>
+        </div>
+        <p class="next-actions" id="nextActions">1) <b>결과 카드 저장</b>을 눌러 이미지를 카톡방에 보내고, 2) 친구에게 “넌 무슨 AI 쌍둥이야?”를 물어 보세요. 3) ‘이번 주 표심’ 탭에서 이번 주 39개 질문의 AI별 1순위를 더 볼 수 있어요.</p>
+        <p class="fineprint" id="shareNote">친구에게 결과를 보내고 서로의 AI 쌍둥이를 비교해 보세요.</p>
+        <canvas id="resultCanvas" width="1080" height="1350" hidden></canvas>
+      </div>
+    </section>
+
+    <!-- 이번 주 표심 -->
+    <section id="viewExplore" hidden>
+      <div class="card">
+        <p class="eyebrow">이번 주 AI 6곳의 1순위</p>
+        <h1 class="h1-sm">이번 주 질문 <span id="exploreCount">0</span>개와 AI별 1순위</h1>
+        <p class="lead sm">GenRank.com이 이번 주 AI 6곳에 똑같이 물은 질문과, 각 AI가 가장 먼저 꼽은 답입니다. 질문이나 브랜드로 검색해 보세요.</p>
+        <label class="search-label" for="exploreSearch">질문·브랜드 검색</label>
+        <input class="search" id="exploreSearch" type="search" placeholder="예: 치킨, 커피, 보드게임" autocomplete="off">
+      </div>
+      <div id="exploreList" class="explore-list"></div>
+      <p class="fineprint center">측정 주 <span id="exploreWeek"></span> · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> · AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
+    </section>
+
+    <!-- 소개 -->
+    <section id="viewAbout" hidden>
+      <div class="card prose">
+        <p class="eyebrow">소개</p>
+        <h1 class="h1-sm">이건 뭐 하는 놀이인가요?</h1>
+        <p><strong>AI 취향 쌍둥이</strong>는 “오늘 뭐 먹지?”, “뭐가 제일 나아?”를 고를 때 <strong>AI 6곳이 각자 1순위로 꼽은 후보</strong>를 나란히 보여 주고, 내가 고른 선택이 어느 AI와 가장 닮았는지 찾아 주는 3분 놀이입니다. 결과는 친구와 비교해 볼 수 있는 카드로 남습니다.</p>
+        <h2>데이터는 어디서 오나요?</h2>
+        <p>모든 질문·후보·순위·출처는 <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a>의 공개 <strong>API v2</strong>로 받은 이번 주 한국 지수(측정 주 <span id="aboutWeek"></span>, 방법론 <span id="aboutMethod"></span>)입니다. 이 앱은 매주 월요일 스냅샷을 새로 받아 갱신하며, 브라우저에서 API를 직접 부르지 않습니다(키는 서버에만 있음).</p>
+        <ul class="prose-list">
+          <li><b>질문별 6개 AI 서비스의 응답</b> — <code>/questions/&#123;slug&#125;/results</code>의 <code>responses[].entities</code>에서 각 AI가 가장 먼저 꼽은 답을 가져왔습니다.</li>
+          <li><b>인용 출처</b> — 같은 응답의 <code>citations[].domain</code>. AI가 어떤 출처를 근거로 들었는지 보여 줍니다.</li>
+          <li><b>카테고리 주간 1위</b> — <code>/categories/&#123;key&#125;/rankings</code>의 이번 주 1위(가중 합산 순위).</li>
+          <li><b>AI 6곳</b> — GPT-6 Luna · Naver AI Briefing · Claude Haiku 5.5 · Gemini 3.5 Flash-Lite · Google AI Overviews · Naver AI Tab (GenRank.com 패널, <code>/models</code>).</li>
+        </ul>
+        <p class="notice">GenRank.com은 AI가 답변에서 브랜드를 언급한 빈도와 위치를 재는 곳입니다. 여기의 ‘1위’는 <strong>AI가 추천(언급)한 순위</strong>이며, 품질·판매 순위가 아닙니다. 특정 브랜드를 깎아내리려는 의도는 없습니다. 데이터를 인용할 때는 출처를 표시해 주세요. <b>출처: GenRank.com</b></p>
+        <h2>만든 사람·공모전</h2>
+        <p>GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다. 코드·문구·화면 초안 작성에 Claude(Anthropic)를 사용했습니다. 외부 이미지·음악은 쓰지 않았고, 글꼴은 기기 기본 글꼴입니다.</p>
+        <p><a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener">공모전 공식 페이지 보기 →</a></p>
+        <h2>개인정보</h2>
+        <p>로그인·이름·연락처를 받지 않습니다. 선택과 결과는 내 브라우저 안에서만 계산됩니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>데이터·순위: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> · 측정 주 <span id="footerWeek">—</span></p>
+    <p>AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="data/snapshot.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
