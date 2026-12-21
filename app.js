@@ -114,7 +114,7 @@
       rows.push('<a class="ins-card" href="?q=' + encodeURIComponent(feat.slug) + '"><span class="ins-tag">가장 크게 갈린 질문</span><b>' + esc(feat.text) + '</b><span class="ins-sub">AI 6곳이 서로 다른 ' + feat.diversity + '가지를 1순위로 골랐어요 · ' + esc(feat.category_label) + '</span></a>');
     }
     if (bestSame) {
-      rows.push('<a class="ins-card" href="?q=' + encodeURIComponent(bestSame.q.slug) + '"><span class="ins-tag">가장 많이 겹친 답</span><b>' + esc(bestSame.q.text) + '</b><span class="ins-sub">AI 6곳 중 ' + bestSame.n + '곳이 “' + esc(bestSame.name) + '”을 1순위로 꼽았어요</span></a>');
+      rows.push('<a class="ins-card" href="?q=' + encodeURIComponent(bestSame.q.slug) + '"><span class="ins-tag">가장 많이 겹친 답</span><b>' + esc(bestSame.q.text) + '</b><span class="ins-sub">AI 6곳 중 ' + bestSame.n + '곳이 1순위로 “' + esc(bestSame.name) + '” 꼽았어요</span></a>');
     }
     if (keys.length) {
       var c0 = cl[keys[0]];
